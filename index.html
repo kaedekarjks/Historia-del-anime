@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍣 Historia del Anime Quiz</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
+
+  :root {
+    --red: #e8273a;
+    --dark-red: #b01a2a;
+    --cream: #fdf6ec;
+    --wood: #c8854a;
+    --wood-dark: #9e6030;
+    --belt: #2d2d2d;
+    --belt-line: #444;
+    --green: #27ae60;
+    --yellow: #f39c12;
+    --white: #fff;
+    --shadow: rgba(0,0,0,0.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: #1a1a2e;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    width: 100%;
+    background: linear-gradient(135deg, #e8273a 0%, #b01a2a 100%);
+    padding: 14px 24px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  header h1 {
+    font-family: 'Fredoka One', cursive;
+    color: #fff;
+    font-size: 1.8rem;
+    letter-spacing: 1px;
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+  }
+  .score-box {
+    background: rgba(255,255,255,0.15);
+    border-radius: 12px;
+    padding: 6px 18px;
+    color: #fff;
+    font-weight: 800;
+    font-size: 1rem;
+  }
+
+  /* ── QUESTION AREA ── */
+  #question-area {
+    width: 94%;
+    max-width: 760px;
+    margin: 18px auto 0;
+    min-height: 210px;
+    transition: opacity 0.4s;
+  }
+  #question-area.hidden { opacity: 0; pointer-events: none; }
+
+  .question-card {
+    background: var(--white);
+    border-radius: 20px;
+    padding: 18px 24px 14px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+    border-top: 6px solid var(--red);
+  }
+  .question-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .q-badge {
+    background: var(--red);
+    color: #fff;
+    font-family: 'Fredoka One', cursive;
+    border-radius: 10px;
+    padding: 3px 12px;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+  .q-text {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #222;
+    line-height: 1.4;
+    flex: 1;
+  }
+  .attempts-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+    align-items: center;
+  }
+  .attempts-bar span {
+    font-size: 0.8rem;
+    color: #666;
+    font-weight: 600;
+    margin-right: 4px;
+  }
+  .heart { font-size: 1.1rem; transition: all 0.3s; }
+  .heart.lost { filter: grayscale(1); opacity: 0.4; transform: scale(0.85); }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .option-btn {
+    background: #f4f4f4;
+    border: 2.5px solid #ddd;
+    border-radius: 14px;
+    padding: 12px 16px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #333;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+    line-height: 1.3;
+  }
+  .option-btn:hover:not(:disabled) {
+    background: #fff0f0;
+    border-color: var(--red);
+    color: var(--dark-red);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(232,39,58,0.15);
+  }
+  .option-btn.correct {
+    background: #d4f5e2;
+    border-color: var(--green);
+    color: #155a35;
+    animation: popIn 0.3s ease;
+  }
+  .option-btn.wrong {
+    background: #fde8ea;
+    border-color: var(--red);
+    color: var(--dark-red);
+    animation: shake 0.4s ease;
+  }
+  .option-btn.reveal-correct {
+    background: #d4f5e2;
+    border-color: var(--green);
+    color: #155a35;
+  }
+  .option-btn:disabled { cursor: default; }
+
+  .feedback-msg {
+    margin-top: 10px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    text-align: center;
+    min-height: 22px;
+    transition: all 0.3s;
+  }
+  .feedback-msg.ok { color: var(--green); }
+  .feedback-msg.fail { color: var(--red); }
+
+  /* ── PROGRESS ── */
+  .progress-wrap {
+    width: 94%;
+    max-width: 760px;
+    margin: 10px auto 4px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .progress-track {
+    flex: 1;
+    height: 12px;
+    background: #333;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #e8273a, #ff6b35);
+    border-radius: 99px;
+    transition: width 0.6s cubic-bezier(.4,2,.6,1);
+    width: 0%;
+  }
+  .progress-label {
+    color: #aaa;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* ── CONVEYOR SCENE ── */
+  .scene {
+    width: 94%;
+    max-width: 760px;
+    margin: 6px auto 0;
+    position: relative;
+  }
+
+  /* Wood border top */
+  .wood-top {
+    height: 22px;
+    background: linear-gradient(180deg, #d9944e 0%, #c8854a 60%, #9e6030 100%);
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -2px 0 #f0b87a inset;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wood-grain {
+    height: 3px;
+    width: 90%;
+    background: repeating-linear-gradient(90deg, transparent 0px, transparent 18px, rgba(0,0,0,0.08) 18px, rgba(0,0,0,0.08) 20px);
+    border-radius: 2px;
+  }
+
+  /* Belt */
+  .belt-track {
+    height: 110px;
+    background: #2a2a2a;
+    overflow: hidden;
+    position: relative;
+  }
+  /* Moving lines */
+  .belt-lines {
+    position: absolute;
+    top: 0; left: 0;
+    width: 200%;
+    height: 100%;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 60px,
+      rgba(255,255,255,0.05) 60px,
+      rgba(255,255,255,0.05) 62px
+    );
+    animation: beltMove 1.2s linear infinite;
+  }
+  .belt-lines.paused { animation-play-state: paused; }
+
+  @keyframes beltMove {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-62px); }
+  }
+
+  /* Sushi plate */
+  #sushi-plate {
+    position: absolute;
+    bottom: 12px;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: left 0.9s cubic-bezier(.4,0,.2,1);
+    z-index: 10;
+  }
+  .sushi-emoji {
+    font-size: 2.6rem;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,0.4));
+    animation: bobble 1.5s ease-in-out infinite;
+  }
+  .sushi-emoji.paused { animation-play-state: paused; }
+  @keyframes bobble {
+    0%,100% { transform: translateY(0) rotate(-3deg); }
+    50%      { transform: translateY(-5px) rotate(3deg); }
+  }
+  .plate {
+    width: 64px;
+    height: 14px;
+    background: linear-gradient(180deg, #fff 40%, #ddd 100%);
+    border-radius: 50%;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+    margin-top: -4px;
+    border: 1.5px solid #ccc;
+  }
+  /* Plate color stripe */
+  .plate::after {
+    content: '';
+    display: block;
+    height: 4px;
+    width: 80%;
+    margin: 3px auto 0;
+    border-radius: 2px;
+    background: var(--red);
+    opacity: 0.7;
+  }
+
+  /* Stop markers */
+  .stop-markers {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .stop-dot {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 10px;
+    height: 10px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.2);
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .stop-dot.done {
+    background: rgba(39,174,96,0.5);
+    border-color: var(--green);
+  }
+  .stop-dot.current {
+    background: rgba(232,39,58,0.6);
+    border-color: var(--red);
+    box-shadow: 0 0 8px var(--red);
+    animation: pulse 1s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 6px var(--red); }
+    50%      { box-shadow: 0 0 14px var(--red); }
+  }
+
+  /* Wood border bottom */
+  .wood-bottom {
+    height: 22px;
+    background: linear-gradient(180deg, #9e6030 0%, #c8854a 60%, #d9944e 100%);
+    border-radius: 0 0 12px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── END SCREEN ── */
+  #end-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 24px;
+    background: var(--white);
+    border-radius: 24px;
+    width: 94%;
+    max-width: 500px;
+    margin: 30px auto;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+  }
+  #end-screen.show { display: flex; }
+  #end-screen h2 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.2rem;
+    color: var(--red);
+    margin-bottom: 8px;
+  }
+  #end-screen p { font-size: 1.1rem; color: #444; margin-bottom: 20px; }
+  .final-score {
+    font-family: 'Fredoka One', cursive;
+    font-size: 3.5rem;
+    color: var(--red);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .restart-btn {
+    background: var(--red);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 14px 36px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 4px 0 var(--dark-red);
+    letter-spacing: 0.5px;
+  }
+  .restart-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--dark-red); }
+  .restart-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--dark-red); }
+
+  /* ── ANIMATIONS ── */
+  @keyframes popIn {
+    0%   { transform: scale(0.9); }
+    60%  { transform: scale(1.05); }
+    100% { transform: scale(1); }
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%      { transform: translateX(-6px); }
+    40%      { transform: translateX(6px); }
+    60%      { transform: translateX(-4px); }
+    80%      { transform: translateX(4px); }
+  }
+
+  /* confetti burst */
+  .confetti { position: fixed; pointer-events: none; z-index: 999; }
+  .confetti-piece {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    animation: confettiFall linear forwards;
+  }
+  @keyframes confettiFall {
+    0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(90vh) rotate(720deg); opacity: 0; }
+  }
+
+  @media (max-width: 520px) {
+    .options-grid { grid-template-columns: 1fr; }
+    .q-text { font-size: 0.95rem; }
+    .belt-track { height: 90px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🍣 Historia del Anime</h1>
+  <div class="score-box" id="score-display">⭐ 0 / 10</div>
+</header>
+
+<!-- NAME SCREEN -->
+<div id="name-screen" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px;width:94%;max-width:500px;margin:40px auto;">
+  <div style="background:#fff;border-radius:24px;padding:36px 32px;box-shadow:0 12px 40px rgba(0,0,0,0.4);text-align:center;width:100%;border-top:6px solid var(--red);">
+    <div style="font-size:3.5rem;margin-bottom:8px">🍣</div>
+    <h2 style="font-family:'Fredoka One',cursive;font-size:2rem;color:var(--red);margin-bottom:6px;">Historia del Anime</h2>
+    <p style="color:#666;font-size:0.95rem;font-weight:600;margin-bottom:24px;">Responde 10 preguntas y demuestra cuánto sabes del anime</p>
+    <label style="display:block;text-align:left;font-weight:800;color:#333;margin-bottom:8px;font-size:0.95rem;">¿Cómo te llamas?</label>
+    <input id="player-name-input" type="text" placeholder="Escribe tu nombre aquí..."
+      style="width:100%;padding:14px 16px;border:2.5px solid #ddd;border-radius:14px;font-family:'Nunito',sans-serif;font-size:1rem;font-weight:700;color:#333;outline:none;transition:border-color 0.2s;margin-bottom:8px;"
+      onFocus="this.style.borderColor='var(--red)'" onBlur="this.style.borderColor='#ddd'"
+      onKeyDown="if(event.key==='Enter')startGameWithName()"
+    />
+    <p id="name-error" style="color:var(--red);font-size:0.82rem;font-weight:700;min-height:18px;margin-bottom:10px;text-align:left;"></p>
+    <button onclick="startGameWithName()"
+      style="width:100%;background:var(--red);color:#fff;border:none;border-radius:14px;padding:15px;font-family:'Fredoka One',cursive;font-size:1.2rem;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;box-shadow:0 4px 0 var(--dark-red);letter-spacing:0.5px;"
+      onMouseOver="this.style.transform='translateY(-2px)';this.style.boxShadow='0 6px 0 var(--dark-red)'"
+      onMouseOut="this.style.transform='';this.style.boxShadow='0 4px 0 var(--dark-red)'"
+      onMouseDown="this.style.transform='translateY(2px)';this.style.boxShadow='0 2px 0 var(--dark-red)'"
+      onMouseUp="this.style.transform='translateY(-2px)';this.style.boxShadow='0 6px 0 var(--dark-red)'"
+    >¡Comenzar! 🎌</button>
+  </div>
+</div>
+
+<!-- QUESTION AREA -->
+<div id="game-wrapper" style="display:none;width:100%;">
+<!-- QUESTION AREA (inner) -->
+<div id="question-area" class="hidden">
+  <div class="question-card">
+    <div class="question-header">
+      <span class="q-badge" id="q-badge">Pregunta 1</span>
+      <p class="q-text" id="q-text"></p>
+    </div>
+    <div class="attempts-bar">
+      <span>Intentos:</span>
+      <span class="heart" id="h1">❤️</span>
+      <span class="heart" id="h2">❤️</span>
+      <span class="heart" id="h3">❤️</span>
+    </div>
+    <div class="options-grid" id="options-grid"></div>
+    <p class="feedback-msg" id="feedback-msg"></p>
+  </div>
+</div>
+
+<!-- PROGRESS BAR -->
+<div class="progress-wrap">
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  <span class="progress-label" id="progress-label">0 / 10</span>
+</div>
+
+<!-- CONVEYOR SCENE -->
+<div class="scene" id="main-scene">
+  <div class="wood-top"><div class="wood-grain"></div></div>
+  <div class="belt-track" id="belt-track">
+    <div class="belt-lines" id="belt-lines"></div>
+    <div class="stop-markers" id="stop-markers"></div>
+    <div id="sushi-plate">
+      <div class="sushi-emoji" id="sushi-emoji">🍣</div>
+      <div class="plate"></div>
+    </div>
+  </div>
+  <div class="wood-bottom"></div>
+</div>
+
+<!-- END SCREEN -->
+<div id="end-screen">
+  <div style="font-size:4rem;margin-bottom:8px">🍱</div>
+  <h2>¡Itamae completado!</h2>
+  <p>Respondiste correctamente:</p>
+  <div class="final-score" id="final-score">0 / 10</div>
+  <p id="final-msg" style="margin-bottom:24px;color:#e8273a;font-weight:800;font-size:1.05rem"></p>
+  <button class="restart-btn" onclick="showNameScreen()">🔄 Jugar de nuevo</button>
+</div>
+</div><!-- end game-wrapper -->
+
+<script>
+// ════════════════════════════════════════
+//  PREGUNTAS  (10 de Historia / Geografía - Secundaria)
+// ════════════════════════════════════════
+const QUESTIONS = [
+  {
+    q: "¿Cuál es considerado el primer cortometraje de animación japonesa, descubierto en 2005 y que data de aproximadamente 1907?",
+    opts: ["Katsudo Shashin", "Namakura Gatana", "Astro Boy", "Momotarō: Umi no Shinpei"],
+    ans: 0
+  },
+  {
+    q: "¿Quién es conocido mundialmente como \"El Dios del Manga\" y fue el creador de Astro Boy (Tetsuwan Atom)?",
+    opts: ["Akira Toriyama", "Shōtarō Ishinomori", "Hayao Miyazaki", "Osamu Tezuka"],
+    ans: 3
+  },
+  {
+    q: "¿En qué año se estrenó en televisión la serie \"Astro Boy\", marcando el inicio del éxito del anime en la pantalla chica?",
+    opts: ["1953", "1963", "1983", "1973"],
+    ans: 1
+  },
+  {
+    q: "¿Qué película de 1988, dirigida por Katsuhiro Ōtomo, es acreditada por popularizar el anime en Occidente gracias a su calidad técnica?",
+    opts: ["Ghost in the Shell", "Nausicaä del Valle del Viento", "Akira", "Perfect Blue"],
+    ans: 2
+  },
+  {
+    q: "¿Cuál fue el primer largometraje de animación japonesa a color, producido por Toei Animation en 1958?",
+    opts: ["La leyenda de la serpiente blanca (Hakujaden)", "El viaje de Chihiro", "Speed Racer", "Heidi, la niña de los Alpes"],
+    ans: 0
+  },
+  {
+    q: "¿Qué estudio de animación fue fundado en 1985 por Hayao Miyazaki e Isao Takahata?",
+    opts: ["Gainax", "Madhouse", "Studio Ghibli", "Sunrise"],
+    ans: 2
+  },
+  {
+    q: "En 1995, esta serie de Hideaki Anno cambió el género de Mechas al introducir deconstrucción psicológica y simbolismo religioso:",
+    opts: ["Macross", "Mobile Suit Gundam", "Neon Genesis Evangelion", "Cowboy Bebop"],
+    ans: 2
+  },
+  {
+    q: "¿Cuál fue la primera película de anime en ganar el Óscar a la Mejor Película de Animación?",
+    opts: ["Your Name", "El Viaje de Chihiro", "La Princesa Mononoke", "Paprika"],
+    ans: 1
+  },
+  {
+    q: "¿Qué autor es el responsable de \"Dragon Ball\", serie que en los años 80 y 90 consolidó el género Shōnen a nivel mundial?",
+    opts: ["Eiichirō Oda", "Akira Toriyama", "Masashi Kishimoto", "Gō Nagai"],
+    ans: 1
+  },
+  {
+    q: "¿En qué década se popularizó el formato OVA (Original Video Animation), permitiendo mayor libertad creativa y violencia sin censura televisiva?",
+    opts: ["Años 2000", "Años 80", "Años 70", "Años 90"],
+    ans: 1
+  }
+];
+
+const SUSHIS = ["🍣","🍱","🍤","🥟","🍙","🍜","🥢","🍛","🫕","🍚"];
+
+// ════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════
+let currentQ = 0;
+let score    = 0;
+let attempts = 0;
+let moving   = false;
+let gameOver = false;
+
+const STOPS = 10;
+
+// ════════════════════════════════════════
+//  DOM refs
+// ════════════════════════════════════════
+const beltLines   = document.getElementById('belt-lines');
+const sushiPlate  = document.getElementById('sushi-plate');
+const sushiEmoji  = document.getElementById('sushi-emoji');
+const stopMarkers = document.getElementById('stop-markers');
+const qArea       = document.getElementById('question-area');
+const qBadge      = document.getElementById('q-badge');
+const qText       = document.getElementById('q-text');
+const optsGrid    = document.getElementById('options-grid');
+const feedbackMsg = document.getElementById('feedback-msg');
+const progressFill= document.getElementById('progress-fill');
+const progressLbl = document.getElementById('progress-label');
+const scoreDisp   = document.getElementById('score-display');
+const endScreen   = document.getElementById('end-screen');
+const finalScore  = document.getElementById('final-score');
+const finalMsg    = document.getElementById('final-msg');
+const beltTrack   = document.getElementById('belt-track');
+const mainScene   = document.getElementById('main-scene');
+
+// ════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════
+function initGame() {
+  currentQ  = 0;
+  score     = 0;
+  attempts  = 0;
+  moving    = false;
+  gameOver  = false;
+
+  endScreen.classList.remove('show');
+  mainScene.style.display = '';
+  qArea.classList.add('hidden');
+
+  scoreDisp.textContent = `${playerName} ⭐ 0 / 10`;
+  updateProgress(0);
+  buildStopDots();
+
+  sushiEmoji.textContent = SUSHIS[0];
+  setSushiPos(0);
+  setBeltMoving(true);
+
+  // After a short delay, stop at first question
+  setTimeout(() => startQuestion(0), 1200);
+}
+
+// ════════════════════════════════════════
+//  BELT POSITION  (0 = start, STOPS = end)
+// ════════════════════════════════════════
+function getSushiX(step) {
+  const trackW = beltTrack.offsetWidth;
+  const margin = 40;
+  const usable = trackW - margin * 2;
+  return margin + (usable / STOPS) * step;
+}
+
+function setSushiPos(step) {
+  const x = getSushiX(step);
+  sushiPlate.style.left = (x - 32) + 'px'; // 32 = half plate width ~64
+}
+
+function setBeltMoving(on) {
+  moving = on;
+  if (on) {
+    beltLines.classList.remove('paused');
+    sushiEmoji.classList.remove('paused');
+  } else {
+    beltLines.classList.add('paused');
+    sushiEmoji.classList.add('paused');
+  }
+}
+
+// ════════════════════════════════════════
+//  STOP DOTS
+// ════════════════════════════════════════
+function buildStopDots() {
+  stopMarkers.innerHTML = '';
+  for (let i = 1; i <= STOPS; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'stop-dot';
+    dot.id = 'dot-' + i;
+    const x = getSushiX(i);
+    dot.style.left = x + 'px';
+    dot.style.top  = '50%';
+    stopMarkers.appendChild(dot);
+  }
+}
+
+function updateDots(step) {
+  for (let i = 1; i <= STOPS; i++) {
+    const dot = document.getElementById('dot-' + i);
+    if (!dot) continue;
+    dot.classList.remove('done','current');
+    if (i < step)  dot.classList.add('done');
+    if (i === step) dot.classList.add('current');
+  }
+}
+
+// ════════════════════════════════════════
+//  QUESTION FLOW
+// ════════════════════════════════════════
+function startQuestion(idx) {
+  if (idx >= STOPS) { endGame(); return; }
+
+  attempts = 0;
+  setBeltMoving(false);
+  setSushiPos(idx + 1);
+  updateDots(idx + 1);
+  updateProgress(idx);
+
+  sushiEmoji.textContent = SUSHIS[idx];
+
+  const data = QUESTIONS[idx];
+  qBadge.textContent = `Pregunta ${idx + 1} de ${STOPS}`;
+  qText.textContent  = data.q;
+  feedbackMsg.textContent = '';
+  feedbackMsg.className   = 'feedback-msg';
+  resetHearts();
+  renderOptions(data, false);
+
+  qArea.classList.remove('hidden');
+}
+
+function renderOptions(data, locked) {
+  optsGrid.innerHTML = '';
+  data.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className   = 'option-btn';
+    btn.textContent = opt;
+    btn.disabled    = locked;
+    if (!locked) {
+      btn.addEventListener('click', () => handleAnswer(i, data.ans, data));
+    }
+    optsGrid.appendChild(btn);
+  });
+}
+
+function handleAnswer(chosen, correct, data) {
+  attempts++;
+  const btns = optsGrid.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+
+  if (chosen === correct) {
+    // ✅ Correct
+    btns[chosen].classList.add('correct');
+    score++;
+    scoreDisp.textContent = `${playerName} ⭐ ${score} / 10`;
+    feedbackMsg.textContent = '¡Correcto! 🎉';
+    feedbackMsg.className   = 'feedback-msg ok';
+    spawnConfetti();
+    setTimeout(() => advanceToNext(), 1200);
+  } else {
+    // ❌ Wrong
+    btns[chosen].classList.add('wrong');
+    loseHeart(attempts);
+
+    if (attempts >= 3) {
+      // Reveal correct answer
+      btns[correct].classList.add('reveal-correct');
+      feedbackMsg.textContent = `La respuesta correcta era: "${data.opts[correct]}"`;
+      feedbackMsg.className   = 'feedback-msg fail';
+      setTimeout(() => advanceToNext(), 2000);
+    } else {
+      feedbackMsg.textContent = `Incorrecto. Te quedan ${3 - attempts} intento${3-attempts!==1?'s':''}.`;
+      feedbackMsg.className   = 'feedback-msg fail';
+      setTimeout(() => {
+        btns.forEach(b => { b.disabled = false; b.classList.remove('wrong'); });
+        feedbackMsg.textContent = '';
+      }, 600);
+    }
+  }
+}
+
+function advanceToNext() {
+  qArea.classList.add('hidden');
+  currentQ++;
+  updateProgress(currentQ);
+
+  if (currentQ >= STOPS) {
+    // Move sushi to end, then end game
+    setBeltMoving(true);
+    setSushiPos(STOPS);
+    setTimeout(() => endGame(), 1000);
+    return;
+  }
+
+  // Move belt then stop
+  setBeltMoving(true);
+  setTimeout(() => startQuestion(currentQ), 1100);
+}
+
+// ════════════════════════════════════════
+//  HEARTS
+// ════════════════════════════════════════
+function resetHearts() {
+  ['h1','h2','h3'].forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove('lost');
+    el.textContent = '❤️';
+  });
+}
+function loseHeart(attempt) {
+  const id = ['h1','h2','h3'][attempt - 1];
+  const el = document.getElementById(id);
+  if (el) { el.classList.add('lost'); el.textContent = '🖤'; }
+}
+
+// ════════════════════════════════════════
+//  PROGRESS
+// ════════════════════════════════════════
+function updateProgress(step) {
+  const pct = (step / STOPS) * 100;
+  progressFill.style.width = pct + '%';
+  progressLbl.textContent  = `${step} / ${STOPS}`;
+}
+
+// ════════════════════════════════════════
+//  END GAME
+// ════════════════════════════════════════
+function endGame() {
+  setBeltMoving(false);
+  mainScene.style.display = 'none';
+  qArea.classList.add('hidden');
+
+  finalScore.textContent = `${score} / 10`;
+  document.querySelector('#end-screen h2').textContent = `¡${playerName}, itamae completado!`;
+  let msg = '';
+  if (score === 10)      msg = '¡Perfecto! ¡Eres un maestro del anime! 🏆';
+  else if (score >= 7)   msg = '¡Muy bien! Casi lo logras perfecto 🌟';
+  else if (score >= 5)   msg = 'Buen intento. ¡Sigue practicando! 💪';
+  else                   msg = '¡No te rindas! Vuelve a intentarlo 🍣';
+  finalMsg.textContent = msg;
+  endScreen.classList.add('show');
+  spawnConfetti(score >= 5 ? 80 : 20);
+}
+
+// ════════════════════════════════════════
+//  CONFETTI
+// ════════════════════════════════════════
+function spawnConfetti(count = 40) {
+  const colors = ['#e8273a','#27ae60','#f39c12','#3498db','#9b59b6','#fff'];
+  const container = document.createElement('div');
+  container.className = 'confetti';
+  document.body.appendChild(container);
+
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.left     = Math.random() * 100 + 'vw';
+    p.style.top      = '-20px';
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.animationDuration  = (1.5 + Math.random() * 2) + 's';
+    p.style.animationDelay     = (Math.random() * 0.8) + 's';
+    p.style.borderRadius       = Math.random() > 0.5 ? '50%' : '2px';
+    container.appendChild(p);
+  }
+  setTimeout(() => container.remove(), 4000);
+}
+
+let playerName = '';
+
+function showNameScreen() {
+  document.getElementById('game-wrapper').style.display = 'none';
+  document.getElementById('name-screen').style.display = 'flex';
+  document.getElementById('player-name-input').value = '';
+  document.getElementById('name-error').textContent = '';
+  document.getElementById('player-name-input').style.borderColor = '#ddd';
+}
+
+function startGameWithName() {
+  const input = document.getElementById('player-name-input');
+  const error = document.getElementById('name-error');
+  const name  = input.value.trim();
+  if (!name) {
+    error.textContent = '⚠️ Por favor escribe tu nombre para continuar.';
+    input.style.borderColor = 'var(--red)';
+    return;
+  }
+  playerName = name;
+  document.getElementById('name-screen').style.display = 'none';
+  document.getElementById('game-wrapper').style.display = 'block';
+  initGame();
+}
+
+// ════════════════════════════════════════
+//  START
+// ════════════════════════════════════════
+window.addEventListener('load', () => {
+  // Show name screen first — do NOT auto-start game
+});
+window.addEventListener('resize', () => {
+  buildStopDots();
+  setSushiPos(currentQ + (moving ? 0 : 1));
+});
+</script>
+</body>
+</html>
